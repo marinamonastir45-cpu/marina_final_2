@@ -28,6 +28,7 @@ import { localizeRoom } from "@/lib/i18n/rooms";
 import { getBookingQuote, type BookingQuote } from "@/lib/services/bookingQuoteService";
 import type { MonthCalendar } from "@/lib/services/rateCalendarService";
 import { buildCalendarPriceMap, calculateCalendarTotal } from "@/lib/services/rateCalendarService";
+import { nextDay, tunisToday } from "@/lib/tunis-date";
 
 type Props = {
   room: Room;
@@ -68,6 +69,8 @@ export function RoomDetailPage({ room, incoming, calendars = [], isLoadingCalend
   }, [priceMap, checkIn, checkOut, room]);
   const breakdown = quote?.breakdown ?? fallbackBreakdown;
   const availability = quote?.availability ?? room.totalUnits;
+  const todayInTunis = tunisToday();
+  const arrivalPassed = Boolean(checkIn) && checkIn < todayInTunis;
   // Price of each night of the chosen stay: from the quote, or from the loaded calendar meanwhile.
   const nightPrices = useMemo(() => {
     if (quote && quote.nightlyRates.length > 0) return quote.nightlyRates.map((night) => night.price);
@@ -159,9 +162,11 @@ export function RoomDetailPage({ room, incoming, calendars = [], isLoadingCalend
             <CheckCircle2 className="size-4" />
             {quoteLoading
               ? t("Vérification des dates...", "Checking dates...")
-              : availability > 0
-                ? t(`${availability} unités disponibles`, `${availability} units available`)
-                : t("Complet sur ces dates", "Fully booked on these dates")}
+              : arrivalPassed
+                ? t("Date d'arrivée passée", "Arrival date has passed")
+                : availability > 0
+                  ? t(`${availability} unités disponibles`, `${availability} units available`)
+                  : t("Complet sur ces dates", "Fully booked on these dates")}
           </div>
         </div>
 
@@ -368,11 +373,17 @@ export function RoomDetailPage({ room, incoming, calendars = [], isLoadingCalend
                 </div>
 
                 <div className="grid grid-cols-2 gap-2">
-                  <DateField label={t("Arrivée", "Check-in")} value={checkIn} onChange={setCheckIn} />
+                  <DateField
+                    label={t("Arrivée", "Check-in")}
+                    value={checkIn}
+                    onChange={setCheckIn}
+                    min={todayInTunis}
+                  />
                   <DateField
                     label={t("Départ", "Check-out")}
                     value={checkOut}
                     onChange={setCheckOut}
+                    min={nextDay(checkIn && checkIn > todayInTunis ? checkIn : todayInTunis)}
                   />
                   <NumberField
                     label={t("Adultes", "Adults")}
@@ -562,10 +573,13 @@ function DateField({
   label,
   value,
   onChange,
+  min,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
+  /** Earliest date the picker offers (YYYY-MM-DD). */
+  min?: string;
 }) {
   return (
     <label className="rounded-lg border border-border bg-background px-3 py-2.5 transition focus-within:border-ring focus-within:ring-2 focus-within:ring-ring/15">
@@ -575,6 +589,7 @@ function DateField({
       <input
         type="date"
         value={value ?? ""}
+        min={min}
         onChange={(event) => onChange(event.target.value)}
         className="mt-1 w-full bg-transparent text-sm font-semibold outline-none"
       />

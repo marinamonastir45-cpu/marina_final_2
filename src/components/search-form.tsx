@@ -5,6 +5,7 @@ import { useState } from "react";
 import { roomTypeOptions } from "@/data/hotel";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { localizeRoomType } from "@/lib/i18n/rooms";
+import { nextDay, tunisToday } from "@/lib/tunis-date";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -35,6 +36,8 @@ export function SearchForm({
   const { t, locale } = useI18n();
   const [checkIn, setCheckIn] = useState(defaultCheckIn);
   const [checkOut, setCheckOut] = useState(defaultCheckOut);
+  // Guests can only pick an arrival from today (Tunisia time) and a departure after it.
+  const todayInTunis = tunisToday();
   const [adults, setAdults] = useState(defaultAdults);
   const [children, setChildren] = useState(defaultChildren);
   const [roomType, setRoomType] = useState(defaultRoomType);
@@ -61,6 +64,7 @@ export function SearchForm({
         <input
           type="date"
           value={checkIn}
+          min={todayInTunis}
           onChange={(event) => setCheckIn(event.target.value)}
           className="w-full bg-transparent text-sm font-bold text-foreground outline-none"
         />
@@ -69,6 +73,7 @@ export function SearchForm({
         <input
           type="date"
           value={checkOut}
+          min={nextDay(checkIn && checkIn > todayInTunis ? checkIn : todayInTunis)}
           onChange={(event) => setCheckOut(event.target.value)}
           className="w-full bg-transparent text-sm font-bold text-foreground outline-none"
         />

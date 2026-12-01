@@ -9,6 +9,7 @@ import {
 } from "@/lib/services/rateCalendarService";
 import { tr } from "@/lib/i18n/locale";
 import { getRoomAvailabilityDetails } from "@/lib/services/roomService";
+import { tunisToday } from "@/lib/tunis-date";
 
 export type BookingQuote = {
   breakdown: PriceBreakdown;
@@ -60,6 +61,24 @@ export async function getBookingQuote(
       reason: tr(
         "La date de départ doit être supérieure à la date d'arrivée.",
         "The check-out date must be after the check-in date.",
+      ),
+    };
+  }
+
+  // Guests cannot book a stay that has already started (the admin new-booking form can).
+  if (checkIn < tunisToday()) {
+    const arrival = checkIn.split("-").reverse().join("/");
+    return {
+      breakdown: fallbackBreakdown,
+      availability: 0,
+      canBook: false,
+      loading: false,
+      minNights: 1,
+      rules: emptyRules,
+      nightlyRates: [],
+      reason: tr(
+        `La date d'arrivée (${arrival}) est déjà passée. Merci de choisir une date à partir d'aujourd'hui.`,
+        `The arrival date (${arrival}) has already passed. Please choose a date from today.`,
       ),
     };
   }
