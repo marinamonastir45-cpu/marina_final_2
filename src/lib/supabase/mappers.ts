@@ -69,7 +69,7 @@ export function mapReservationFromDb(row: ReservationRow, guestOverride?: Guest)
     paymentStatus: row.payment_status,
     source: row.source,
     specialRequests: row.special_requests ?? undefined,
-    createdAt: toDate(row.created_at),
+    createdAt: toTunisDate(row.created_at),
     nights: row.nights,
     roomPrice: Number(row.room_price),
     taxesAndFees: Number(row.taxes_and_fees),
@@ -118,4 +118,17 @@ export function mapInvoiceFromDb(row: InvoiceRow): Invoice {
 
 function toDate(value: string) {
   return value.slice(0, 10);
+}
+
+const tunisDay = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Tunis",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+/** Day (YYYY-MM-DD) of a stored UTC timestamp in Tunisia, e.g. 23:20 UTC is already the next day there. */
+export function toTunisDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? toDate(value) : tunisDay.format(date);
 }

@@ -45,11 +45,10 @@ export function ReservationPrintModal({ reservation, open, onClose }: Props) {
   const paid = calculatePaidAmount(reservation.id);
   const remaining = calculateRemainingAmount(reservation.id);
 
-  const todayStr = new Intl.DateTimeFormat("fr-FR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  }).format(new Date());
+  // Day the guest made the booking (not the day the sheet is printed), shown as DD/MM/YYYY.
+  const [bookedYear, bookedMonth, bookedDay] = (reservation.createdAt ?? "").slice(0, 10).split("-");
+  const bookingDateStr =
+    bookedYear && bookedMonth && bookedDay ? `${bookedDay}/${bookedMonth}/${bookedYear}` : "—";
 
   const roomName = room ? localizeRoomName(room, "fr") : reservation.roomId;
 
@@ -288,7 +287,7 @@ export function ReservationPrintModal({ reservation, open, onClose }: Props) {
           <div class="doc-box">
             <div class="doc-title">FICHE DE RÉSERVATION</div>
             <div class="doc-ref">N° ${reservation.reservationNumber}</div>
-            <div class="doc-date">Date : ${todayStr}</div>
+            <div class="doc-date">Date de réservation : ${bookingDateStr}</div>
           </div>
         </div>
 
@@ -465,7 +464,7 @@ export function ReservationPrintModal({ reservation, open, onClose }: Props) {
                   N° {reservation.reservationNumber}
                 </div>
                 <div className="mt-1.5 text-[11px] text-slate-500">
-                  Date : {todayStr}
+                  Date de réservation : {bookingDateStr}
                 </div>
               </div>
             </div>

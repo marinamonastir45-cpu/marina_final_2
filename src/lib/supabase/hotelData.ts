@@ -16,6 +16,7 @@ import {
 } from "@/data/hotel";
 import { getDefaultRooms } from "@/data/hotel";
 import { isSupabaseConfigured } from "./isSupabaseConfigured";
+import { toTunisDate } from "./mappers";
 import type { Tables } from "./types";
 
 type HotelSettingsRow = Tables<"hotel_settings">;
@@ -254,7 +255,7 @@ function mapReservation(row: ReservationRow, guestsById: Map<string, Guest>): Re
     paymentStatus: row.payment_status,
     source: row.source,
     specialRequests: row.special_requests ?? undefined,
-    createdAt: toDate(row.created_at),
+    createdAt: toTunisDate(row.created_at),
     nights: row.nights,
     roomPrice: Number((row as Record<string, unknown>).price_per_night ?? (row as Record<string, unknown>).room_price ?? 0),
     taxesAndFees: Number((row as Record<string, unknown>).taxes ?? (row as Record<string, unknown>).taxes_and_fees ?? 0),
