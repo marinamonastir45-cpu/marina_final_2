@@ -78,6 +78,8 @@ export type Reservation = {
   source: ChannelSource;
   specialRequests?: string;
   createdAt: string;
+  /** Full creation timestamp (ISO), to order bookings made the same day. */
+  createdAtTime?: string;
   nights: number;
   roomPrice: number;
   taxesAndFees: number;

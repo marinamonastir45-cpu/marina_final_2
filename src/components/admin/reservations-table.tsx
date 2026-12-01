@@ -57,7 +57,7 @@ export function ReservationsTable({ compact = false }: Props) {
   const [printReservation, setPrintReservation] = useState<(typeof reservations)[number] | null>(null);
 
   const needle = guestSearch.trim().toLowerCase();
-  const rows = reservations
+  const filtered = reservations
     .filter((reservation) => {
       if (dateFrom && reservation.checkOut < dateFrom) return false;
       if (dateTo && reservation.checkIn > dateTo) return false;
@@ -74,8 +74,14 @@ export function ReservationsTable({ compact = false }: Props) {
         return false;
       }
       return true;
-    })
-    .slice(0, compact ? 6 : undefined);
+    });
+  // Bookings page: newest booking first. The dashboard's compact list keeps its arrival order.
+  const ordered = compact
+    ? filtered
+    : [...filtered].sort((a, b) =>
+        (b.createdAtTime ?? b.createdAt).localeCompare(a.createdAtTime ?? a.createdAt),
+      );
+  const rows = ordered.slice(0, compact ? 6 : undefined);
 
   const setReservation = (reservationId: string, nextStatus: ReservationStatus) => {
     setReservationStatusRemote(reservationId, nextStatus)

@@ -70,6 +70,7 @@ export function mapReservationFromDb(row: ReservationRow, guestOverride?: Guest)
     source: row.source,
     specialRequests: row.special_requests ?? undefined,
     createdAt: toTunisDate(row.created_at),
+    createdAtTime: row.created_at,
     nights: row.nights,
     roomPrice: Number(row.room_price),
     taxesAndFees: Number(row.taxes_and_fees),

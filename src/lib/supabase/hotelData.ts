@@ -256,6 +256,7 @@ function mapReservation(row: ReservationRow, guestsById: Map<string, Guest>): Re
     source: row.source,
     specialRequests: row.special_requests ?? undefined,
     createdAt: toTunisDate(row.created_at),
+    createdAtTime: row.created_at,
     nights: row.nights,
     roomPrice: Number((row as Record<string, unknown>).price_per_night ?? (row as Record<string, unknown>).room_price ?? 0),
     taxesAndFees: Number((row as Record<string, unknown>).taxes ?? (row as Record<string, unknown>).taxes_and_fees ?? 0),
