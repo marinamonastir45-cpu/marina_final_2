@@ -68,8 +68,22 @@ export function RoomDetailPage({ room, incoming, calendars = [], isLoadingCalend
   }, [priceMap, checkIn, checkOut, room]);
   const breakdown = quote?.breakdown ?? fallbackBreakdown;
   const availability = quote?.availability ?? room.totalUnits;
-  const selectedNightPrice =
-    breakdown.nights > 0 ? Math.round(breakdown.roomPrice / breakdown.nights) : room.pricePerNight;
+  // Price of each night of the chosen stay: from the quote, or from the loaded calendar meanwhile.
+  const nightPrices = useMemo(() => {
+    if (quote && quote.nightlyRates.length > 0) return quote.nightlyRates.map((night) => night.price);
+    if (!checkIn || !checkOut || checkIn >= checkOut) return [];
+    const prices: number[] = [];
+    const cursor = new Date(`${checkIn}T12:00:00`);
+    const end = new Date(`${checkOut}T12:00:00`);
+    while (cursor < end) {
+      prices.push(priceMap.get(cursor.toISOString().slice(0, 10)) ?? room.pricePerNight);
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return prices;
+  }, [quote, checkIn, checkOut, priceMap, room.pricePerNight]);
+  // "À partir de": the cheapest night of the stay (the base price until dates are chosen).
+  const selectedNightPrice = nightPrices.length > 0 ? Math.min(...nightPrices) : room.pricePerNight;
+  const samePriceEveryNight = nightPrices.every((price) => price === nightPrices[0]);
 
   const validStay = breakdown.nights > 0 && checkIn < checkOut;
   const fitsCapacity = adults + children <= capacity;
@@ -489,18 +503,23 @@ export function RoomDetailPage({ room, incoming, calendars = [], isLoadingCalend
       <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/96 px-4 py-3 shadow-2xl backdrop-blur lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
           <div>
-            <div className="text-lg font-black text-primary">
-              {formatCurrency(selectedNightPrice)}
-              <span className="text-sm font-medium text-muted-foreground">
-                {" "}
-                / {t("nuitée", "night")}
-              </span>
-            </div>
+            {/* Same price every night: "190 DT / nuitée"; otherwise the stay total, never an average. */}
+            {samePriceEveryNight ? (
+              <div className="text-lg font-black text-primary">
+                {formatCurrency(selectedNightPrice)}
+                <span className="text-sm font-medium text-muted-foreground">
+                  {" "}
+                  / {t("nuitée", "night")}
+                </span>
+              </div>
+            ) : (
+              <div className="text-lg font-black text-primary">{formatCurrency(breakdown.total)}</div>
+            )}
             {breakdown.nights > 0 && (
               <div className="text-xs text-muted-foreground">
                 {breakdown.nights}{" "}
-                {breakdown.nights > 1 ? t("nuits", "nights") : t("nuit", "night")} ·{" "}
-                {formatCurrency(breakdown.total)}
+                {breakdown.nights > 1 ? t("nuits", "nights") : t("nuit", "night")}
+                {samePriceEveryNight && <> · {formatCurrency(breakdown.total)}</>}
               </div>
             )}
           </div>

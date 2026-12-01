@@ -563,7 +563,8 @@ export async function getRoomDateRangeRules(
       };
     });
 
-    const priceByDate = new Map(matchingRates.map(r => [r.date, r.price]));
+    // Nights without a calendar price are left out, so they are charged the room's base price.
+    const priceByDate = new Map(matchingRates.filter(r => r.price > 0).map(r => [r.date, r.price]));
     const statusByDate = new Map(matchingRates.map(r => [r.date, r.availabilityStatus]));
     const minNights = Math.max(1, ...matchingRates.map(r => r.minNights));
     const blockingDates = matchingRates.filter(r => isBlockingAvailabilityStatus(r.availabilityStatus));
@@ -594,13 +595,15 @@ export function buildNightlyRateBreakdown(
   const ratesByDate = new Map(rules.rates.map((rate) => [rate.date, rate]));
   return getDatesBetween(checkIn, checkOut, false).map((date) => {
     const rate = ratesByDate.get(date);
+    // A night without a calendar price (no row, or 0) is charged the room's base price.
+    const hasCalendarPrice = Boolean(rate && rate.price > 0);
     return {
       date,
-      price: rate?.price ?? defaultPrice,
+      price: rate && hasCalendarPrice ? rate.price : defaultPrice,
       status: rate?.availabilityStatus ?? "available",
       minNights: rate?.minNights ?? 1,
       note: rate?.note ?? null,
-      isSpecialRate: Boolean(rate),
+      isSpecialRate: hasCalendarPrice,
     };
   });
 }

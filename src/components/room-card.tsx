@@ -14,6 +14,8 @@ type Props = {
   checkOut?: string;
   adults?: number;
   children?: number;
+  /** "À partir de" price: the cheapest night of the searched dates (base price by default). */
+  fromPrice?: number;
 };
 
 export function RoomCard({
@@ -24,6 +26,7 @@ export function RoomCard({
   checkOut,
   adults,
   children,
+  fromPrice,
 }: Props) {
   const { t, locale, formatCurrency } = useI18n();
   const display = localizeRoom(room, locale);
@@ -82,7 +85,7 @@ export function RoomCard({
             {t("À partir de", "From")}{" "}
           </span>
           <span className="text-base font-black text-primary">
-            {formatCurrency(room.pricePerNight)}
+            {formatCurrency(fromPrice ?? room.pricePerNight)}
           </span>
           <span className="text-xs font-medium text-muted-foreground">
             {" "}

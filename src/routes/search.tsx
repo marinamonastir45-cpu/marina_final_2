@@ -8,7 +8,8 @@ import { getRoomCapacity } from "@/data/hotel";
 import { headT } from "@/lib/i18n/head";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { localizeAmenity, localizeRoomType } from "@/lib/i18n/rooms";
-import { getRoomAvailability, listRoomTypes } from "@/lib/services/roomService";
+import { getBookingQuote } from "@/lib/services/bookingQuoteService";
+import { listRoomTypes } from "@/lib/services/roomService";
 
 type SearchParams = {
   checkIn?: string;
@@ -74,7 +75,10 @@ function SearchPage() {
   const [sort, setSort] = useState<SortKey>("recommended");
   const [showFilters, setShowFilters] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [availabilityByRoom, setAvailabilityByRoom] = useState<Record<string, number>>({});
+  // For the searched dates: units left and the cheapest night ("À partir de") of each room.
+  const [stayByRoom, setStayByRoom] = useState<
+    Record<string, { available: number; fromPrice: number }>
+  >({});
 
   useEffect(() => {
     setActiveType(search.roomType);
@@ -88,20 +92,23 @@ function SearchPage() {
     let isMounted = true;
 
     if (!datesSelected || !search.checkIn || !search.checkOut) {
-      setAvailabilityByRoom({});
+      setStayByRoom({});
       setLoading(false);
       return;
     }
 
     setLoading(true);
     void Promise.all(
-      roomItems.map(
-        async (room) =>
-          [room.id, await getRoomAvailability(room, search.checkIn, search.checkOut)] as const,
-      ),
+      roomItems.map(async (room) => {
+        // Same quote as the room page: units left per the calendar, and each night's price.
+        const quote = await getBookingQuote(room, search.checkIn, search.checkOut);
+        const nightPrices = quote.nightlyRates.map((night) => night.price);
+        const fromPrice = nightPrices.length > 0 ? Math.min(...nightPrices) : room.pricePerNight;
+        return [room.id, { available: quote.availability, fromPrice }] as const;
+      }),
     ).then((entries) => {
       if (!isMounted) return;
-      setAvailabilityByRoom(Object.fromEntries(entries));
+      setStayByRoom(Object.fromEntries(entries));
       setLoading(false);
     });
 
@@ -114,9 +121,12 @@ function SearchPage() {
     () =>
       roomItems.map((room) => ({
         room,
-        available: datesSelected ? (availabilityByRoom[room.id] ?? 0) : room.totalUnits,
+        available: datesSelected ? (stayByRoom[room.id]?.available ?? 0) : room.totalUnits,
+        price: datesSelected
+          ? (stayByRoom[room.id]?.fromPrice ?? room.pricePerNight)
+          : room.pricePerNight,
       })),
-    [availabilityByRoom, datesSelected, roomItems],
+    [stayByRoom, datesSelected, roomItems],
   );
 
   const filtered = useMemo(() => {
@@ -133,11 +143,12 @@ function SearchPage() {
     });
 
     switch (sort) {
+      // Sorted by the price shown on the cards ("À partir de" for the searched dates).
       case "price-asc":
-        list.sort((a, b) => a.room.pricePerNight - b.room.pricePerNight);
+        list.sort((a, b) => a.price - b.price);
         break;
       case "price-desc":
-        list.sort((a, b) => b.room.pricePerNight - a.room.pricePerNight);
+        list.sort((a, b) => b.price - a.price);
         break;
       case "capacity":
         list.sort((a, b) => getRoomCapacity(b.room) - getRoomCapacity(a.room));
@@ -376,10 +387,11 @@ function SearchPage() {
               </div>
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                {filtered.map(({ room, available }) => (
+                {filtered.map(({ room, available, price }) => (
                   <RoomCard
                     key={room.id}
                     room={room}
+                    fromPrice={price}
                     availableUnits={available}
                     showAvailability={datesSelected}
                     checkIn={search.checkIn}
