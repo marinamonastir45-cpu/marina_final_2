@@ -131,7 +131,6 @@ function ConfirmationPage() {
     );
   }
 
-  const remaining = Math.max(0, reservation.total - reservation.deposit);
   // New guest bookings start as "pending" until reception confirms them.
   const awaitingConfirmation = reservation.status === "pending";
   const cancelled = reservation.status === "cancelled" || reservation.status === "no_show";
@@ -261,15 +260,6 @@ function ConfirmationPage() {
                 value={formatCurrency(
                   reservation.roomPrice > 0 ? reservation.roomPrice : reservation.total,
                 )}
-              />
-              <PriceRow
-                label={t("Acompte", "Deposit")}
-                value={formatCurrency(reservation.deposit)}
-                accent
-              />
-              <PriceRow
-                label={t("Reste à régler", "Balance due")}
-                value={formatCurrency(remaining)}
               />
               <div className="flex items-center justify-between border-t border-border pt-3 text-base font-black text-primary">
                 <span>{t("Total", "Total")}</span>

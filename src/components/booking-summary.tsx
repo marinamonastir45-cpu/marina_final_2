@@ -1,4 +1,4 @@
-import { CalendarDays, CreditCard, Moon, ReceiptText, ShieldCheck } from "lucide-react";
+import { CalendarDays, Moon, ReceiptText, ShieldCheck } from "lucide-react";
 import type React from "react";
 import type { PriceBreakdown, Room } from "@/data/hotel";
 import { useI18n } from "@/lib/i18n/I18nProvider";
@@ -106,15 +106,6 @@ export function BookingSummary({
               </div>
             </div>
           )}
-          <PriceRow
-            label={t("Acompte conseillé", "Suggested deposit")}
-            value={formatCurrency(breakdown.deposit)}
-            icon={<CreditCard className="size-4" />}
-          />
-          <PriceRow
-            label={t("Reste à régler", "Balance due")}
-            value={formatCurrency(breakdown.remainingAmount)}
-          />
           <div className="flex items-center justify-between rounded-lg bg-secondary px-3 py-3 text-base font-black text-primary">
             <span className="inline-flex items-center gap-2">
               <ReceiptText className="size-4" />
