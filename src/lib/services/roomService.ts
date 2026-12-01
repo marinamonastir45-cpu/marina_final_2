@@ -107,7 +107,31 @@ export async function getRoomType(roomIdOrSlug: string) {
 
 export const getRoomTypeAsync = getRoomType;
 
+export type RoomAvailabilityDetails = {
+  /** Units still bookable for the whole stay (its tightest night). */
+  units: number;
+  /** Nights of the stay with no unit left (closed nights are reported by the date rules). */
+  fullDates: string[];
+};
+
 export async function getRoomAvailability(room: Room, checkIn?: string, checkOut?: string) {
+  return (await getRoomAvailabilityDetails(room, checkIn, checkOut)).units;
+}
+
+export async function getRoomAvailabilityDetails(
+  room: Room,
+  checkIn?: string,
+  checkOut?: string,
+): Promise<RoomAvailabilityDetails> {
+  const details = await findRoomAvailability(room, checkIn, checkOut);
+  return typeof details === "number" ? { units: details, fullDates: [] } : details;
+}
+
+async function findRoomAvailability(
+  room: Room,
+  checkIn?: string,
+  checkOut?: string,
+): Promise<number | RoomAvailabilityDetails> {
   if (!checkIn || !checkOut || checkIn >= checkOut)
     return getAvailableUnits(room, checkIn, checkOut);
 
@@ -159,7 +183,7 @@ async function getInventoryManagedAvailability(
   dateRules: DateRangeRules,
 ) {
   const stayDates = getDatesBetween(checkIn, checkOut, false);
-  if (stayDates.length === 0) return 0;
+  if (stayDates.length === 0) return { units: 0, fullDates: [] };
 
   const blocksResult = await supabase
     .from("room_availability_blocks")
@@ -175,7 +199,7 @@ async function getInventoryManagedAvailability(
       blockOverlapsStay(block, checkIn, checkOut) &&
       ["closed", "not_available", "maintenance"].includes(String(block.status)),
   );
-  if (blockingBlock) return 0;
+  if (blockingBlock) return { units: 0, fullDates: [] };
 
   const ratesByDate = new Map(dateRules.rates.map((rate) => [rate.date, rate]));
 
@@ -189,19 +213,25 @@ async function getInventoryManagedAvailability(
   const reservedByDate = buildReservationCountByDate(reservations, checkIn, checkOut);
   const occupiedUnitsByDate = buildOccupiedUnitIdsByDate(reservations, checkIn, checkOut);
 
-  return Math.min(
-    ...stayDates.map((date) => {
-      const rate = ratesByDate.get(date);
-      if (rate && isBlockingAvailabilityStatus(rate.availabilityStatus)) return 0;
+  const unitsByDate = stayDates.map((date) => {
+    const rate = ratesByDate.get(date);
+    if (rate && isBlockingAvailabilityStatus(rate.availabilityStatus)) return { date, units: 0 };
 
-      return calculateInventoryAvailabilityForDate({
+    return {
+      date,
+      units: calculateInventoryAvailabilityForDate({
         rate,
         totalUnits: room.totalUnits,
         reservedUnits: reservedByDate.get(date) ?? 0,
         occupiedSelectedUnitIds: occupiedUnitsByDate.get(date) ?? new Set<string>(),
-      });
-    }),
-  );
+      }),
+    };
+  });
+
+  return {
+    units: Math.min(...unitsByDate.map((night) => night.units)),
+    fullDates: unitsByDate.filter((night) => night.units <= 0).map((night) => night.date),
+  };
 }
 
 async function fetchAvailabilityReservations(

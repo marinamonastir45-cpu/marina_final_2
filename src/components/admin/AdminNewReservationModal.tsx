@@ -873,9 +873,12 @@ function calculateAvailableUnitsForNight({
 
   if (selectedRoomUnitId && roomUnitIdAvailable && occupiedUnitIds.has(selectedRoomUnitId))
     return 0;
-  if (mode === "all") return totalUnits;
-  if (mode === "quantity")
-    return clampCount(Number(rate?.units_available_override ?? 0), totalUnits);
+  // The calendar number is how many units are for sale that night; its bookings use them up.
+  if (mode === "all") return clampCount(totalUnits - reservedUnits, totalUnits);
+  if (mode === "quantity") {
+    const forSale = Math.min(Number(rate?.units_available_override ?? 0), totalUnits);
+    return clampCount(forSale - reservedUnits, totalUnits);
+  }
   if (mode === "specific_units") {
     const selectedUnitIds = Array.isArray(rate?.selected_unit_ids) ? rate.selected_unit_ids : [];
     if (

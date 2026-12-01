@@ -417,10 +417,11 @@ export async function getMonthlyCalendar(
         status = "not_available";
         availableUnits = 0;
       } else if (
+        // Yellow only when the night really has bookings; fewer units put up for sale is not a booking.
         baseStatus === "partially_reserved" ||
         isDemoPartiallyReserved ||
         hasPartialReservation ||
-        (totalUnits > 0 && availableUnits < totalUnits)
+        reservedCount > 0
       ) {
         status = "partially_reserved";
         if (availableUnits === totalUnits && totalUnits > 1) {
@@ -511,7 +512,7 @@ export async function getRoomDateRangeRules(
   try {
     const startDate = stayDates[0];
     const endDate = stayDates[stayDates.length - 1];
-    const url = `${supabaseUrl}/rest/v1/room_rate_calendar?select=date,status,price,min_nights,note&room_type_id=eq.${uuid}&date=gte.${startDate}&date=lte.${endDate}&order=date`;
+    const url = `${supabaseUrl}/rest/v1/room_rate_calendar?select=date,status,price,min_nights,note,inventory_mode,units_available_override,selected_unit_ids&room_type_id=eq.${uuid}&date=gte.${startDate}&date=lte.${endDate}&order=date`;
     const response = await fetch(url, {
       cache: "no-store",
       headers: {
@@ -523,7 +524,16 @@ export async function getRoomDateRangeRules(
 
     if (!response.ok) return empty;
 
-    const rows: Array<{ date: string; status: string; price: number; min_nights: number | null; note: string | null }> = await response.json();
+    const rows: Array<{
+      date: string;
+      status: string;
+      price: number;
+      min_nights: number | null;
+      note: string | null;
+      inventory_mode?: string | null;
+      units_available_override?: number | string | null;
+      selected_unit_ids?: string[] | null;
+    }> = await response.json();
     const rowsByDate = new Map(rows.map(r => [r.date, r]));
 
     const matchingRates: RoomDateRate[] = stayDates.map(date => {
@@ -544,9 +554,10 @@ export async function getRoomDateRangeRules(
         availabilityStatus: status,
         minNights: row?.min_nights ?? 1,
         note: row?.note ?? null,
-        inventoryMode: "auto" as const,
-        unitsAvailableOverride: null,
-        selectedUnitIds: [],
+        // How many units the calendar puts up for sale that night (see calculateInventoryAvailabilityForDate).
+        inventoryMode: normalizeInventoryMode(row?.inventory_mode),
+        unitsAvailableOverride: normalizeUnitsAvailableOverride(row?.units_available_override),
+        selectedUnitIds: normalizeSelectedUnitIds(row?.selected_unit_ids),
         createdAt: null,
         updatedAt: null,
       };
@@ -751,9 +762,13 @@ export function calculateInventoryAvailabilityForDate({
 
   const mode = rate?.inventoryMode ?? "auto";
 
+  // The calendar number is how many units are for sale that night; its bookings use them up.
   if (mode === "closed") return 0;
-  if (mode === "all") return clampCount(totalUnits, totalUnits);
-  if (mode === "quantity") return clampCount(rate?.unitsAvailableOverride ?? 0, totalUnits);
+  if (mode === "all") return clampCount(totalUnits - reservedUnits, totalUnits);
+  if (mode === "quantity") {
+    const forSale = Math.min(rate?.unitsAvailableOverride ?? 0, totalUnits);
+    return clampCount(forSale - reservedUnits, totalUnits);
+  }
   if (mode === "specific_units") {
     const selectedUnitIds = rate?.selectedUnitIds ?? [];
     const occupiedCount = selectedUnitIds.filter((unitId) =>

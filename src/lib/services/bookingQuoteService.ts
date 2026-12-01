@@ -8,7 +8,7 @@ import {
   type NightlyRateBreakdown,
 } from "@/lib/services/rateCalendarService";
 import { tr } from "@/lib/i18n/locale";
-import { getRoomAvailability } from "@/lib/services/roomService";
+import { getRoomAvailabilityDetails } from "@/lib/services/roomService";
 
 export type BookingQuote = {
   breakdown: PriceBreakdown;
@@ -67,8 +67,12 @@ export async function getBookingQuote(
   const rules = await getRoomDateRangeRules(room.id, checkIn, checkOut);
   const breakdown = calculateDateRangeTotal(rules, checkIn, checkOut, room.pricePerNight);
   const nightlyRates = buildNightlyRateBreakdown(rules, checkIn, checkOut, room.pricePerNight);
-  const availability = await getRoomAvailability(room, checkIn, checkOut);
-  const reason = getUnbookableReason(breakdown, availability, rules);
+  const { units: availability, fullDates } = await getRoomAvailabilityDetails(
+    room,
+    checkIn,
+    checkOut,
+  );
+  const reason = getUnbookableReason(breakdown, availability, rules, fullDates);
 
   return {
     breakdown,
@@ -86,6 +90,7 @@ function getUnbookableReason(
   breakdown: PriceBreakdown,
   availability: number,
   rules: DateRangeRules,
+  fullDates: string[] = [],
 ) {
   if (breakdown.nights <= 0) return tr("Sélectionnez des dates valides.", "Select valid dates.");
   if (rules.blockingDates.length > 0) {
@@ -98,9 +103,46 @@ function getUnbookableReason(
     );
   }
   if (availability <= 0) {
+    if (fullDates.length > 0) return formatFullDatesMessage(fullDates);
     return tr("Aucune unité disponible pour ces dates.", "No units available for these dates.");
   }
   return null;
+}
+
+/** "Complet le 02/01/2027…": the nights of the stay where every unit for sale is booked. */
+function formatFullDatesMessage(fullDates: string[]) {
+  const dates = [...fullDates].sort();
+  const long = (iso: string) => iso.split("-").reverse().join("/");
+  const short = (iso: string) => long(iso).slice(0, 5);
+  const consecutive = dates.every(
+    (date, index) =>
+      index === 0 ||
+      Math.round(
+        (new Date(`${date}T12:00:00`).getTime() -
+          new Date(`${dates[index - 1]}T12:00:00`).getTime()) /
+          86_400_000,
+      ) === 1,
+  );
+
+  if (dates.length === 1) {
+    return tr(
+      `Complet le ${long(dates[0])}. Merci de choisir d'autres dates.`,
+      `Fully booked on ${long(dates[0])}. Please choose other dates.`,
+    );
+  }
+  if (consecutive) {
+    const from = short(dates[0]);
+    const to = long(dates[dates.length - 1]);
+    return tr(
+      `Complet du ${from} au ${to}. Merci de choisir d'autres dates.`,
+      `Fully booked from ${from} to ${to}. Please choose other dates.`,
+    );
+  }
+  const list = dates.map(long).join(", ");
+  return tr(
+    `Complet les ${list}. Merci de choisir d'autres dates.`,
+    `Fully booked on ${list}. Please choose other dates.`,
+  );
 }
 
 function formatBlockedDatesMessage(

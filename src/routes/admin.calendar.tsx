@@ -60,8 +60,11 @@ type AdminCalendarRoom = {
 type CalendarCell = {
   roomTypeId: string;
   date: string;
+  /** Units put up for sale that day (the calendar number, e.g. the "2" of "2/5"). */
   availableUnits: number;
   reservedUnits: number;
+  /** Units still bookable: the units for sale minus that night's bookings. */
+  remainingUnits: number;
   totalUnits: number;
   price: number;
   status: DayAvailability;
@@ -737,6 +740,10 @@ function AdminCalendar() {
                   value={`${selectedCell.availableUnits}/${selectedCell.totalUnits}`}
                 />
                 <InfoLine
+                  label={t("Réservées · reste", "Booked · left")}
+                  value={`${selectedCell.reservedUnits} · ${selectedCell.remainingUnits}`}
+                />
+                <InfoLine
                   label={t("Prix actuel", "Current price")}
                   value={`${Math.round(selectedCell.price)} DT`}
                 />
@@ -1159,11 +1166,16 @@ function CalendarMonthSection({
                           type="button"
                           onClick={() => onCellClick(cell)}
                           className={`min-h-[82px] w-full rounded-md border px-2 py-2 text-xs font-semibold transition hover:-translate-y-0.5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${cellClass(cell.effectiveStatus)}`}
-                          title={`${room.name} - ${cell.date} - ${cell.availableUnits}/${cell.totalUnits}`}
+                          title={`${room.name} - ${cell.date} - ${cell.availableUnits}/${cell.totalUnits} - ${t("réservées", "booked")} ${cell.reservedUnits} - ${t("reste", "left")} ${cell.remainingUnits}`}
                         >
                           <span className="block text-sm font-black">
                             {cell.availableUnits}/{cell.totalUnits}
                           </span>
+                          {!isBlockingStatus(cell.status) && cell.remainingUnits > 0 && (
+                            <span className="mt-1 block text-[10px] font-bold">
+                              {t(`Reste : ${cell.remainingUnits}`, `${cell.remainingUnits} left`)}
+                            </span>
+                          )}
                           {cell.hasCustomRate && (
                             <span className="mt-1 block text-[11px] font-bold">
                               {Math.round(cell.price)} DT
@@ -1349,16 +1361,24 @@ async function loadAdminCalendarData(range = getDefaultCalendarRange()): Promise
             occupiedUnitIds,
             roomUnitIdAvailable: reservationsResult.roomUnitIdAvailable,
           });
+          const remainingUnits = calculateRemainingUnits({
+            availableUnits,
+            reservedUnits,
+            inventoryMode,
+            selectedUnitIds,
+            roomUnitIdAvailable: reservationsResult.roomUnitIdAvailable,
+          });
 
           return {
             roomTypeId: room.id,
             date,
             availableUnits,
             reservedUnits,
+            remainingUnits,
             totalUnits,
             price,
             status,
-            effectiveStatus: getEffectiveStatus(status, availableUnits, totalUnits),
+            effectiveStatus: getEffectiveStatus(status, remainingUnits, reservedUnits),
             minNights,
             note,
             inventoryMode,
@@ -1895,14 +1915,38 @@ function calculateInventoryAvailability({
   return clampCount(totalUnits - reservedUnits, totalUnits);
 }
 
+/**
+ * Units still bookable on a day. In "quantity" / "all" mode the calendar number is what is for
+ * sale, so the night's bookings are taken off it (auto and tracked specific units already do).
+ */
+function calculateRemainingUnits({
+  availableUnits,
+  reservedUnits,
+  inventoryMode,
+  selectedUnitIds,
+  roomUnitIdAvailable,
+}: {
+  availableUnits: number;
+  reservedUnits: number;
+  inventoryMode: InventoryMode;
+  selectedUnitIds: string[];
+  roomUnitIdAvailable: boolean;
+}) {
+  const bookingsAlreadyCounted =
+    inventoryMode === "auto" ||
+    (inventoryMode === "specific_units" && roomUnitIdAvailable && selectedUnitIds.length > 0);
+  if (bookingsAlreadyCounted) return Math.max(0, availableUnits);
+  return Math.max(0, availableUnits - reservedUnits);
+}
+
 function getEffectiveStatus(
   status: DayAvailability,
-  availableUnits: number,
-  totalUnits: number,
+  remainingUnits: number,
+  reservedUnits: number,
 ): DayAvailability {
   if (isBlockingStatus(status)) return status;
-  if (totalUnits > 0 && availableUnits <= 0) return "not_available";
-  if (availableUnits > 0 && availableUnits < totalUnits) return "partially_reserved";
+  if (remainingUnits <= 0) return reservedUnits > 0 ? "reserved" : "not_available";
+  if (reservedUnits > 0) return "partially_reserved";
   return status;
 }
 
