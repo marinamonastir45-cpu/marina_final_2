@@ -513,8 +513,9 @@ export function calculateNights(checkIn?: string, checkOut?: string): number {
 export function calculateTotal(room: Room, checkIn?: string, checkOut?: string): PriceBreakdown {
   const nights = calculateNights(checkIn, checkOut);
   const roomPrice = nights * room.pricePerNight;
-  const taxesAndFees = Math.round(roomPrice * hotelSettings.taxRate);
-  const total = roomPrice + taxesAndFees;
+  // Guests pay the nights only: the tourist tax is collected at the hotel on arrival.
+  const taxesAndFees = 0;
+  const total = roomPrice;
   const deposit = Math.round(total * hotelSettings.depositPercentage);
   const remainingAmount = Math.max(0, total - deposit);
   return { nights, roomPrice, taxesAndFees, deposit, total, remainingAmount };

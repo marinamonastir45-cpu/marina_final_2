@@ -255,13 +255,12 @@ function ConfirmationPage() {
           </div>
           <div className="p-5">
             <div className="space-y-3 text-sm">
+              {/* Site bookings did not store room_price; without tax it equals the total. */}
               <PriceRow
                 label={t("Prix chambre", "Room price")}
-                value={formatCurrency(reservation.roomPrice)}
-              />
-              <PriceRow
-                label={t("Taxes et frais", "Taxes and fees")}
-                value={formatCurrency(reservation.taxesAndFees)}
+                value={formatCurrency(
+                  reservation.roomPrice > 0 ? reservation.roomPrice : reservation.total,
+                )}
               />
               <PriceRow
                 label={t("Acompte", "Deposit")}
@@ -276,6 +275,13 @@ function ConfirmationPage() {
                 <span>{t("Total", "Total")}</span>
                 <span>{formatCurrency(reservation.total)}</span>
               </div>
+              <p className="text-xs font-semibold text-muted-foreground">
+                •{" "}
+                {t(
+                  "Taxe de séjour à régler sur place à l'hôtel lors de votre arrivée.",
+                  "Tourist tax payable at the hotel on arrival.",
+                )}
+              </p>
             </div>
           </div>
         </div>

@@ -166,7 +166,8 @@ export async function createClientReservation(input: CreateClientReservationInpu
   const resId = crypto.randomUUID();
   const resNum = `RES-${resId.slice(0, 8).toUpperCase()}`;
   const nights = quote.breakdown.nights || 1;
-  const total = quote.breakdown.totalPrice || room.pricePerNight * nights;
+  // Same amount the guest saw on the booking page: the calendar price of each night, no tax.
+  const total = quote.breakdown.total > 0 ? quote.breakdown.total : room.pricePerNight * nights;
   const deposit = Math.round(total * 0.3);
 
   let targetGuestId = user.id;
@@ -218,7 +219,9 @@ export async function createClientReservation(input: CreateClientReservationInpu
     children: input.children,
     nights: nights,
     status: "confirmed",
-    price_per_night: room.pricePerNight,
+    price_per_night: Math.round(total / nights),
+    room_price: total,
+    taxes_and_fees: 0,
     total: total,
     deposit: deposit,
     remaining_amount: total - deposit,
@@ -248,7 +251,7 @@ export async function createClientReservation(input: CreateClientReservationInpu
       adults: input.adults,
       children: input.children,
       status: "confirmed",
-      pricePerNight: room.pricePerNight,
+      pricePerNight: Math.round(total / nights),
       taxes: 0,
       total: total,
       deposit: deposit,

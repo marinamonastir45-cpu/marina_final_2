@@ -625,8 +625,9 @@ export function calculateCalendarTotal(
     cur.setDate(cur.getDate() + 1);
   }
 
-  const taxesAndFees = Math.round(roomPrice * hotelSettings.taxRate);
-  const total = roomPrice + taxesAndFees;
+  // Guests pay the nights only: the tourist tax is collected at the hotel on arrival.
+  const taxesAndFees = 0;
+  const total = roomPrice;
   const deposit = Math.round(total * hotelSettings.depositPercentage);
   const remainingAmount = Math.max(0, total - deposit);
 

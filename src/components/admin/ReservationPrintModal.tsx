@@ -32,15 +32,10 @@ export function ReservationPrintModal({ reservation, open, onClose }: Props) {
   const room = rooms.find((r) => r.id === reservation.roomId);
   const nightsCount = Math.max(1, reservation.nights || 1);
 
-  // Robust unit price calculation - NEVER show NaN
-  const unitPrice =
-    typeof reservation.pricePerNight === "number" &&
-    !isNaN(reservation.pricePerNight) &&
-    reservation.pricePerNight > 0
-      ? reservation.pricePerNight
-      : room?.pricePerNight && room.pricePerNight > 0
-        ? room.pricePerNight
-        : Math.round(reservation.total / nightsCount);
+  // Nights can have different calendar prices, so the sheet shows the booking's own total
+  // spread over its nights (for one night, or the same price every night, that is the price itself).
+  const unitPrice = Math.round(reservation.total / nightsCount);
+  const unitPriceLabel = nightsCount > 1 ? "Prix moyen / nuit" : "Prix / nuit";
 
   const paid = calculatePaidAmount(reservation.id);
   const remaining = calculateRemainingAmount(reservation.id);
@@ -348,7 +343,7 @@ export function ReservationPrintModal({ reservation, open, onClose }: Props) {
               <tr>
                 <th>Description</th>
                 <th class="text-center" style="width: 80px;">Nuitées</th>
-                <th class="text-right" style="width: 110px;">Prix / nuit</th>
+                <th class="text-right" style="width: 140px;">${unitPriceLabel}</th>
                 <th class="text-right" style="width: 120px;">Total TTC</th>
               </tr>
             </thead>
@@ -552,7 +547,7 @@ export function ReservationPrintModal({ reservation, open, onClose }: Props) {
                     <tr>
                       <th className="px-4 py-2.5">Description</th>
                       <th className="px-4 py-2.5 text-center">Nuitées</th>
-                      <th className="px-4 py-2.5 text-right">Prix / nuit</th>
+                      <th className="px-4 py-2.5 text-right">{unitPriceLabel}</th>
                       <th className="px-4 py-2.5 text-right">Total TTC</th>
                     </tr>
                   </thead>

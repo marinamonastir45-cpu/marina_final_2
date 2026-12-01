@@ -33,6 +33,14 @@ export function BookingSummary({
     (breakdown.nights > 0
       ? Math.round(breakdown.roomPrice / breakdown.nights)
       : room.pricePerNight);
+  // "110 DT x 5 nuits" only when every night costs the same; otherwise the per-night detail shows it.
+  const samePriceEveryNight = nightlyRates.every((night) => night.price === nightlyRates[0].price);
+  const stayLabel = samePriceEveryNight
+    ? `${formatCurrency(displayedNightlyPrice)} x ${nightsLabel(breakdown.nights)}`
+    : t(
+        `Hébergement · ${nightsLabel(breakdown.nights)}`,
+        `Accommodation · ${nightsLabel(breakdown.nights)}`,
+      );
 
   return (
     <aside className="overflow-hidden rounded-lg border border-border bg-card shadow-[var(--shadow-soft)]">
@@ -68,10 +76,7 @@ export function BookingSummary({
             label={t("Nuits", "Nights")}
             value={nightsLabel(breakdown.nights)}
           />
-          <PriceRow
-            label={`${formatCurrency(displayedNightlyPrice)} x ${nightsLabel(breakdown.nights)}`}
-            value={formatCurrency(breakdown.roomPrice)}
-          />
+          <PriceRow label={stayLabel} value={formatCurrency(breakdown.roomPrice)} />
           {nightlyRates.length > 0 && (
             <div className="rounded-lg border border-border bg-background p-3">
               <div className="mb-2 text-xs font-black uppercase tracking-[0.12em] text-muted-foreground">
@@ -102,10 +107,6 @@ export function BookingSummary({
             </div>
           )}
           <PriceRow
-            label={t("Taxes et frais", "Taxes and fees")}
-            value={formatCurrency(breakdown.taxesAndFees)}
-          />
-          <PriceRow
             label={t("Acompte conseillé", "Suggested deposit")}
             value={formatCurrency(breakdown.deposit)}
             icon={<CreditCard className="size-4" />}
@@ -121,6 +122,13 @@ export function BookingSummary({
             </span>
             <span>{formatCurrency(breakdown.total)}</span>
           </div>
+          <p className="text-xs font-semibold text-muted-foreground">
+            •{" "}
+            {t(
+              "Taxe de séjour à régler sur place à l'hôtel lors de votre arrivée.",
+              "Tourist tax payable at the hotel on arrival.",
+            )}
+          </p>
           {!compact && (
             <p className="flex items-start gap-2 rounded-lg border border-turquoise/15 bg-turquoise/10 p-3 text-xs font-medium leading-5 text-muted-foreground">
               <ShieldCheck className="mt-0.5 size-4 shrink-0 text-turquoise" />
