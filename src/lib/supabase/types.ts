@@ -1300,6 +1300,11 @@ export type Database = {
           length: number | null;
           width: number | null;
           draught: number | null;
+          // Follow-up set from /admin/port-reservations (set_boat_stay_follow_up RPC)
+          handled_at: string | null;
+          handled_by: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
         };
         Insert: {
           id?: string;
@@ -1533,6 +1538,13 @@ export type Database = {
           p_phones: string[];
         };
         Returns: undefined;
+      };
+      set_boat_stay_follow_up: {
+        Args: {
+          p_stay_id: string;
+          p_action: "handled" | "to_handle" | "cancelled" | "restored";
+        };
+        Returns: Json;
       };
     };
     Enums: Record<string, never>;
