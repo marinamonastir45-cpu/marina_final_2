@@ -29,6 +29,7 @@ import { Route as AdminInvoicesRouteImport } from './routes/admin.invoices'
 import { Route as AdminLoginRouteImport } from './routes/admin.login'
 import { Route as AdminMessagesRouteImport } from './routes/admin.messages'
 import { Route as AdminPaymentsRouteImport } from './routes/admin.payments'
+import { Route as AdminPortContenuRouteImport } from './routes/admin.port-contenu'
 import { Route as AdminPortReservationsRouteImport } from './routes/admin.port-reservations'
 import { Route as AdminPortTarifsRouteImport } from './routes/admin.port-tarifs'
 import { Route as AdminReservationsRouteImport } from './routes/admin.reservations'
@@ -148,6 +149,11 @@ const AdminMessagesRoute = AdminMessagesRouteImport.update({
 const AdminPaymentsRoute = AdminPaymentsRouteImport.update({
   id: '/payments',
   path: '/payments',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPortContenuRoute = AdminPortContenuRouteImport.update({
+  id: '/port-contenu',
+  path: '/port-contenu',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminPortReservationsRoute = AdminPortReservationsRouteImport.update({
@@ -274,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/admin/login': typeof AdminLoginRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/port-contenu': typeof AdminPortContenuRoute
   '/admin/port-reservations': typeof AdminPortReservationsRoute
   '/admin/port-tarifs': typeof AdminPortTarifsRoute
   '/admin/reservations': typeof AdminReservationsRoute
@@ -315,6 +322,7 @@ export interface FileRoutesByTo {
   '/admin/login': typeof AdminLoginRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/port-contenu': typeof AdminPortContenuRoute
   '/admin/port-reservations': typeof AdminPortReservationsRoute
   '/admin/port-tarifs': typeof AdminPortTarifsRoute
   '/admin/reservations': typeof AdminReservationsRoute
@@ -358,6 +366,7 @@ export interface FileRoutesById {
   '/admin/login': typeof AdminLoginRoute
   '/admin/messages': typeof AdminMessagesRoute
   '/admin/payments': typeof AdminPaymentsRoute
+  '/admin/port-contenu': typeof AdminPortContenuRoute
   '/admin/port-reservations': typeof AdminPortReservationsRoute
   '/admin/port-tarifs': typeof AdminPortTarifsRoute
   '/admin/reservations': typeof AdminReservationsRoute
@@ -402,6 +411,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/messages'
     | '/admin/payments'
+    | '/admin/port-contenu'
     | '/admin/port-reservations'
     | '/admin/port-tarifs'
     | '/admin/reservations'
@@ -443,6 +453,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/messages'
     | '/admin/payments'
+    | '/admin/port-contenu'
     | '/admin/port-reservations'
     | '/admin/port-tarifs'
     | '/admin/reservations'
@@ -485,6 +496,7 @@ export interface FileRouteTypes {
     | '/admin/login'
     | '/admin/messages'
     | '/admin/payments'
+    | '/admin/port-contenu'
     | '/admin/port-reservations'
     | '/admin/port-tarifs'
     | '/admin/reservations'
@@ -667,6 +679,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPaymentsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/port-contenu': {
+      id: '/admin/port-contenu'
+      path: '/port-contenu'
+      fullPath: '/admin/port-contenu'
+      preLoaderRoute: typeof AdminPortContenuRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/port-reservations': {
       id: '/admin/port-reservations'
       path: '/port-reservations'
@@ -819,6 +838,7 @@ interface AdminRouteChildren {
   AdminLoginRoute: typeof AdminLoginRoute
   AdminMessagesRoute: typeof AdminMessagesRoute
   AdminPaymentsRoute: typeof AdminPaymentsRoute
+  AdminPortContenuRoute: typeof AdminPortContenuRoute
   AdminPortReservationsRoute: typeof AdminPortReservationsRoute
   AdminPortTarifsRoute: typeof AdminPortTarifsRoute
   AdminReservationsRoute: typeof AdminReservationsRoute
@@ -836,6 +856,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminLoginRoute: AdminLoginRoute,
   AdminMessagesRoute: AdminMessagesRoute,
   AdminPaymentsRoute: AdminPaymentsRoute,
+  AdminPortContenuRoute: AdminPortContenuRoute,
   AdminPortReservationsRoute: AdminPortReservationsRoute,
   AdminPortTarifsRoute: AdminPortTarifsRoute,
   AdminReservationsRoute: AdminReservationsRoute,

@@ -1,18 +1,23 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Anchor, ArrowLeft, Info, Mail, Phone } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { telHref } from "@/data/portContent";
 import { headT } from "@/lib/i18n/head";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { getCapitainerieContacts } from "@/lib/services/portContentService";
 import { listActivePortTariffs, type PortTariff } from "@/lib/services/portTariffService";
 
 export const Route = createFileRoute("/port-de-plaisance/tarifs")({
   loader: async () => {
-    try {
-      return { tariffs: await listActivePortTariffs() };
-    } catch (error) {
-      console.warn("[TarifsPortPage] port_tariffs query failed", error);
-      return { tariffs: [] as PortTariff[] };
-    }
+    const [tariffs, capitainerie] = await Promise.all([
+      listActivePortTariffs().catch((error: unknown) => {
+        console.warn("[TarifsPortPage] port_tariffs query failed", error);
+        return [] as PortTariff[];
+      }),
+      // Never throws: falls back to the phones and email shown today.
+      getCapitainerieContacts(),
+    ]);
+    return { tariffs, capitainerie };
   },
   head: () => ({
     meta: [
@@ -35,7 +40,8 @@ function formatPrice(value: number | null, currency: string) {
 }
 
 function TarifsPortPage() {
-  const { tariffs } = Route.useLoaderData();
+  const { tariffs, capitainerie } = Route.useLoaderData();
+  const mainPhone = capitainerie.phones[0];
   const { t } = useI18n();
   return (
     <div className="min-h-screen bg-background">
@@ -197,19 +203,21 @@ function TarifsPortPage() {
                 <Anchor className="size-4" />
                 {t("Réserver en ligne", "Book online")}
               </Link>
+              {mainPhone && (
+                <a
+                  href={telHref(mainPhone)}
+                  className="inline-flex h-10 items-center gap-2 rounded-lg border border-primary/25 px-5 text-sm font-bold text-primary transition hover:border-primary/50 hover:bg-primary/5"
+                >
+                  <Phone className="size-4" />
+                  {mainPhone}
+                </a>
+              )}
               <a
-                href="tel:+21673462305"
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-primary/25 px-5 text-sm font-bold text-primary transition hover:border-primary/50 hover:bg-primary/5"
-              >
-                <Phone className="size-4" />
-                (+216) 73 46 23 05
-              </a>
-              <a
-                href="mailto:capitainerie@marinamonastir.tn"
+                href={`mailto:${capitainerie.email}`}
                 className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-5 text-sm font-semibold text-muted-foreground transition hover:border-primary/25 hover:text-primary"
               >
                 <Mail className="size-4" />
-                capitainerie@marinamonastir.tn
+                {capitainerie.email}
               </a>
             </div>
           </div>

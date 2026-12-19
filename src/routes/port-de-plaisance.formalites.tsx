@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Link } from "@tanstack/react-router";
 import {
   Anchor,
   ArrowLeft,
@@ -11,10 +11,19 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import {
+  resolvePortContent,
+  resolvePortList,
+  telHref,
+  type PortContentKey,
+} from "@/data/portContent";
 import { headT } from "@/lib/i18n/head";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { getCapitainerieContacts } from "@/lib/services/portContentService";
 
 export const Route = createFileRoute("/port-de-plaisance/formalites")({
+  // Never throws: falls back to the phones shown today.
+  loader: async () => ({ capitainerie: await getCapitainerieContacts() }),
   head: () => ({
     meta: [
       {
@@ -35,42 +44,17 @@ export const Route = createFileRoute("/port-de-plaisance/formalites")({
   component: FormalitesPage,
 });
 
-const ARRIVAL_DOCS = [
-  {
-    fr: "Titre de navigation du bateau (acte de francisation ou certificat d'immatriculation)",
-    en: "Boat navigation papers (certificate of registry or registration certificate)",
-  },
-  {
-    fr: "Passeports en cours de validité de tous les membres d'équipage",
-    en: "Valid passports for all crew members",
-  },
-  {
-    fr: "Rôle d'équipage (liste des personnes à bord)",
-    en: "Crew list (everyone on board)",
-  },
-  {
-    fr: "Police d'assurance du bateau couvrant la responsabilité civile",
-    en: "Boat insurance policy covering third-party liability",
-  },
-];
-
-const DEPARTURE_DOCS = [
-  {
-    fr: "Règlement intégral des droits de port (escale, services, suppléments)",
-    en: "Full payment of harbour dues (stay, services, extras)",
-  },
-  {
-    fr: "Avis d'appareillage à la garde maritime",
-    en: "Departure notice to the maritime guard",
-  },
-  {
-    fr: "Notification préalable au minimum 2 h avant l'appareillage",
-    en: "Notice at least 2 hours before departure",
-  },
-];
+// The texts saved from "Contenu Port" are read by the parent route /port-de-plaisance
+// (for every port page); without saved texts the page shows its original texts
+// (src/data/portContent.ts).
+const portRoute = getRouteApi("/port-de-plaisance");
 
 function FormalitesPage() {
   const { t, pick } = useI18n();
+  const { capitainerie } = Route.useLoaderData();
+  const { portContent } = portRoute.useLoaderData();
+  const portText = (key: PortContentKey) => pick(resolvePortContent(portContent, key));
+  const portList = (key: PortContentKey) => pick(resolvePortList(portContent, key));
   return (
     <div className="min-h-screen bg-background">
       <SiteHeader />
@@ -84,14 +68,9 @@ function FormalitesPage() {
             <FileCheck2 className="size-3.5 text-accent" />
             {t("Port de Plaisance", "Marina")}
           </div>
-          <h1 className="page-title">
-            {t("Formalités d'entrée et de sortie", "Entry and exit formalities")}
-          </h1>
+          <h1 className="page-title">{portText("formalites.title")}</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-white/75">
-            {t(
-              "Procédures et documents requis pour les plaisanciers à Marina Cap Monastir.",
-              "Procedures and documents required for boaters at Marina Cap Monastir.",
-            )}
+            {portText("formalites.subtitle")}
           </p>
         </div>
       </section>
@@ -113,15 +92,9 @@ function FormalitesPage() {
           <div>
             <p className="font-black text-primary">{t("Contact VHF", "VHF contact")}</p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {t(
-                "À l'approche du port, appelez la capitainerie sur le",
-                "When approaching the harbour, call the harbour office on",
-              )}{" "}
-              <strong className="text-primary">{t("canal VHF 09", "VHF channel 09")}</strong>{" "}
-              {t(
-                "(ou canal 16 en secours). Un agent vous guidera pour l'accostage et vous attribuera un poste à quai.",
-                "(or channel 16 as a backup). An agent will guide you in and assign you a berth.",
-              )}
+              {portText("formalites.vhf.before")}{" "}
+              <strong className="text-primary">{portText("formalites.vhf.channel")}</strong>{" "}
+              {portText("formalites.vhf.after")}
             </p>
           </div>
         </div>
@@ -134,21 +107,15 @@ function FormalitesPage() {
               {t("Police Frontière", "Border police")}
             </h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              {t(
-                "Les formalités de police de frontière pour les plaisanciers en provenance de l'étranger concernant les membres de l'équipage et les passagers doivent être exécutées avant accès à terre et avant départ pour l'étranger. Ainsi une déclaration d'entrée est formulée par le capitaine du navire et visée par la police de frontière. Cette déclaration, qui sera présentée à toute réquisition des autorités dans les autres ports d'escale, vous dispensera de toute autre formalité.",
-                "For boaters arriving from abroad, border police formalities for crew and passengers must be completed before going ashore and before leaving for a foreign destination. The skipper fills in an entry declaration, which is stamped by the border police. Show this declaration whenever the authorities ask for it in other ports of call; no other formality will be required.",
-              )}
+              {portText("formalites.police.text")}
             </p>
             <h3 className="mt-4 text-sm font-black uppercase tracking-[0.12em] text-muted-foreground">
               {t("Documents à présenter", "Documents to show")}
             </h3>
             <ul className="mt-2 space-y-2">
-              {[
-                t("Papiers du bateau", "Boat papers"),
-                t("Passeport des passagers en cours de validité", "Valid passports for passengers"),
-              ].map((doc) => (
+              {portList("formalites.police.docs").map((doc, index) => (
                 <li
-                  key={doc}
+                  key={`${index}-${doc}`}
                   className="flex items-start gap-2.5 text-sm leading-6 text-foreground"
                 >
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
@@ -178,28 +145,7 @@ function FormalitesPage() {
             </div>
 
             <ol className="space-y-3">
-              {[
-                t(
-                  "Appeler la capitainerie sur VHF 09/16 à l'approche du port.",
-                  "Call the harbour office on VHF 09/16 when approaching the harbour.",
-                ),
-                t(
-                  "Accoster au quai d'accueil désigné par la capitainerie.",
-                  "Moor at the reception quay designated by the harbour office.",
-                ),
-                t(
-                  "Se présenter au guichet de la capitainerie dans les 2 heures suivant l'arrivée.",
-                  "Report to the harbour office desk within 2 hours of arrival.",
-                ),
-                t(
-                  "Remettre les documents requis et régler l'acompte demandé.",
-                  "Hand in the required documents and pay the requested deposit.",
-                ),
-                t(
-                  "Retirer votre badge d'accès aux sanitaires et équipements communs.",
-                  "Collect your access badge for the toilets and shared facilities.",
-                ),
-              ].map((step, i) => (
+              {portList("formalites.arrival.steps").map((step, i) => (
                 <li key={i} className="flex items-start gap-3">
                   <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-black text-primary">
                     {i + 1}
@@ -214,13 +160,13 @@ function FormalitesPage() {
                 {t("Documents à remettre", "Documents to hand in")}
               </h3>
               <ul className="space-y-2">
-                {ARRIVAL_DOCS.map((doc) => (
+                {portList("formalites.arrival.docs").map((doc, index) => (
                   <li
-                    key={doc.fr}
+                    key={`${index}-${doc}`}
                     className="flex items-start gap-2.5 text-sm leading-6 text-foreground"
                   >
                     <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
-                    {pick(doc)}
+                    {doc}
                   </li>
                 ))}
               </ul>
@@ -246,13 +192,13 @@ function FormalitesPage() {
               </div>
             </div>
             <ul className="space-y-2">
-              {DEPARTURE_DOCS.map((doc) => (
+              {portList("formalites.departure.items").map((doc, index) => (
                 <li
-                  key={doc.fr}
+                  key={`${index}-${doc}`}
                   className="flex items-start gap-2.5 text-sm leading-6 text-foreground"
                 >
                   <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-blue-600" />
-                  {pick(doc)}
+                  {doc}
                 </li>
               ))}
             </ul>
@@ -272,62 +218,13 @@ function FormalitesPage() {
               </h2>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                {
-                  rule: t(
-                    "5 nœuds vitesse maximale",
-                    "Maximum speed in the harbour: 5 knots",
-                  ),
-                },
-                {
-                  rule: t(
-                    "Amarrage interdit hors des postes désignés",
-                    "Mooring only at designated berths",
-                  ),
-                },
-                {
-                  rule: t(
-                    "Interdiction de rejets d'hydrocarbures ou déchets à l'eau",
-                    "No discharge of fuel or waste into the water",
-                  ),
-                },
-                {
-                  rule: t(
-                    "Respect du silence nocturne de 22h à 7h",
-                    "Quiet hours from 10 pm to 7 am",
-                  ),
-                },
-                {
-                  rule: t(
-                    "Interdiction de feu nu sur les pontons",
-                    "No open flames on the pontoons",
-                  ),
-                },
-                {
-                  rule: t(
-                    "Présence obligatoire d'extincteur à bord",
-                    "A fire extinguisher on board is mandatory",
-                  ),
-                },
-                {
-                  rule: t(
-                    "Port du gilet de sauvetage recommandé pour les enfants",
-                    "Life jackets recommended for children",
-                  ),
-                },
-                {
-                  rule: t(
-                    "Accès aux pontons réservé aux plaisanciers accrédités",
-                    "Pontoon access for registered boaters only",
-                  ),
-                },
-              ].map((item) => (
+              {portList("formalites.rules").map((rule, index) => (
                 <div
-                  key={item.rule}
+                  key={`${index}-${rule}`}
                   className="flex items-start gap-2.5 rounded-lg border border-border bg-secondary/30 px-3 py-2.5 text-sm text-foreground"
                 >
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-accent" />
-                  {item.rule}
+                  {rule}
                 </div>
               ))}
             </div>
@@ -340,16 +237,20 @@ function FormalitesPage() {
             <h3 className="font-black text-red-800">{t("Urgences", "Emergencies")}</h3>
             <div className="mt-3 space-y-2 text-sm text-red-900">
               <p>
-                <strong>{t("SAR Tunisie :", "SAR Tunisia:")}</strong> 70 717 171
+                <strong>{t("SAR Tunisie :", "SAR Tunisia:")}</strong>
+                {` ${portText("formalites.emergency.sar")}`}
               </p>
               <p>
-                <strong>{t("SAMU :", "Ambulance (SAMU):")}</strong> 190
+                <strong>{t("SAMU :", "Ambulance (SAMU):")}</strong>
+                {` ${portText("formalites.emergency.samu")}`}
               </p>
               <p>
-                <strong>{t("Police :", "Police:")}</strong> 197
+                <strong>{t("Police :", "Police:")}</strong>
+                {` ${portText("formalites.emergency.police")}`}
               </p>
               <p>
-                <strong>{t("Pompiers :", "Fire brigade:")}</strong> 198
+                <strong>{t("Pompiers :", "Fire brigade:")}</strong>
+                {` ${portText("formalites.emergency.firefighters")}`}
               </p>
               <p className="pt-1 text-xs opacity-75">
                 {t("Ou VHF canal 16 (détresse)", "Or VHF channel 16 (distress)")}
@@ -363,20 +264,16 @@ function FormalitesPage() {
               {t("BP.N°60 - 5000 Monastir, Tunisie", "PO Box 60 - 5000 Monastir, Tunisia")}
             </p>
             <div className="mt-3 space-y-2">
-              <a
-                href="tel:+21673462305"
-                className="flex items-center gap-2 text-sm font-semibold text-foreground transition hover:text-primary"
-              >
-                <Phone className="size-4 text-accent" />
-                (+216) 73 46 23 05
-              </a>
-              <a
-                href="tel:+21673462066"
-                className="flex items-center gap-2 text-sm font-semibold text-foreground transition hover:text-primary"
-              >
-                <Phone className="size-4 text-accent" />
-                (+216) 73 46 20 66
-              </a>
+              {capitainerie.phones.map((phone, index) => (
+                <a
+                  key={`${index}-${phone}`}
+                  href={telHref(phone)}
+                  className="flex items-center gap-2 text-sm font-semibold text-foreground transition hover:text-primary"
+                >
+                  <Phone className="size-4 text-accent" />
+                  {phone}
+                </a>
+              ))}
             </div>
             <div className="mt-4">
               <Link

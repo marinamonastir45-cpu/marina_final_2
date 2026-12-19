@@ -14,10 +14,12 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { SiteHeader } from "@/components/site-header";
+import { telHref } from "@/data/portContent";
 import { getCurrentSessionProfile } from "@/lib/auth/profilesAuth";
 import { headT } from "@/lib/i18n/head";
 import { useI18n } from "@/lib/i18n/I18nProvider";
 import { tr, type Localized } from "@/lib/i18n/locale";
+import { getCapitainerieContacts } from "@/lib/services/portContentService";
 import { getSupabaseOrNull } from "@/lib/supabase/serviceHelpers";
 import { cn } from "@/lib/utils";
 
@@ -259,6 +261,8 @@ function buildCapitainerieEmailPayload(form: FormData) {
 }
 
 export const Route = createFileRoute("/port-de-plaisance/reservation")({
+  // Never throws: falls back to the phones and email shown today.
+  loader: async () => ({ capitainerie: await getCapitainerieContacts() }),
   head: () => ({
     meta: [
       {
@@ -281,6 +285,7 @@ export const Route = createFileRoute("/port-de-plaisance/reservation")({
 
 function ReservationPortPage() {
   const { t, pick, locale } = useI18n();
+  const { capitainerie } = Route.useLoaderData();
   const [form, setForm] = useState<FormData>(initialForm);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -1004,26 +1009,22 @@ function ReservationPortPage() {
               {t("BP.N°60 - 5000 Monastir - Tunisie", "PO Box 60 - 5000 Monastir - Tunisia")}
             </p>
             <div className="mt-4 grid gap-2 sm:grid-cols-2">
+              {capitainerie.phones.map((phone, index) => (
+                <a
+                  key={`${index}-${phone}`}
+                  href={telHref(phone)}
+                  className="flex items-center gap-2.5 text-sm font-semibold text-foreground transition hover:text-primary"
+                >
+                  <Phone className="size-4 text-accent" />
+                  {phone}
+                </a>
+              ))}
               <a
-                href="tel:+21673462305"
-                className="flex items-center gap-2.5 text-sm font-semibold text-foreground transition hover:text-primary"
-              >
-                <Phone className="size-4 text-accent" />
-                (+216) 73 46 23 05
-              </a>
-              <a
-                href="tel:+21673462066"
-                className="flex items-center gap-2.5 text-sm font-semibold text-foreground transition hover:text-primary"
-              >
-                <Phone className="size-4 text-accent" />
-                (+216) 73 46 20 66
-              </a>
-              <a
-                href="mailto:capitainerie@marinamonastir.tn"
+                href={`mailto:${capitainerie.email}`}
                 className="flex items-center gap-2.5 text-sm font-semibold text-primary transition hover:text-accent sm:col-span-2"
               >
                 <Mail className="size-4 text-accent" />
-                capitainerie@marinamonastir.tn
+                {capitainerie.email}
               </a>
             </div>
           </div>
@@ -1039,6 +1040,7 @@ function ReservationPortPage() {
 }
 
 function SuccessCard({ success }: { success: SuccessData }) {
+  const { capitainerie } = Route.useLoaderData();
   const { t, formatDate } = useI18n();
   const fmt = (d: string) => formatDate(d, { day: "2-digit", month: "long", year: "numeric" });
 
@@ -1123,26 +1125,22 @@ function SuccessCard({ success }: { success: SuccessData }) {
                 {t("Contacter la capitainerie", "Contact the harbour office")}
               </h3>
               <div className="mt-3 space-y-2">
+                {capitainerie.phones.map((phone, index) => (
+                  <a
+                    key={`${index}-${phone}`}
+                    href={telHref(phone)}
+                    className="flex items-center gap-2 text-sm font-semibold text-foreground transition hover:text-primary"
+                  >
+                    <Phone className="size-4 text-accent" />
+                    {phone}
+                  </a>
+                ))}
                 <a
-                  href="tel:+21673462305"
-                  className="flex items-center gap-2 text-sm font-semibold text-foreground transition hover:text-primary"
-                >
-                  <Phone className="size-4 text-accent" />
-                  (+216) 73 46 23 05
-                </a>
-                <a
-                  href="tel:+21673462066"
-                  className="flex items-center gap-2 text-sm font-semibold text-foreground transition hover:text-primary"
-                >
-                  <Phone className="size-4 text-accent" />
-                  (+216) 73 46 20 66
-                </a>
-                <a
-                  href="mailto:capitainerie@marinamonastir.tn"
+                  href={`mailto:${capitainerie.email}`}
                   className="flex items-center gap-2 text-sm font-semibold text-primary transition hover:text-accent"
                 >
                   <Mail className="size-4 text-accent" />
-                  capitainerie@marinamonastir.tn
+                  {capitainerie.email}
                 </a>
               </div>
             </div>

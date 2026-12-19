@@ -22,7 +22,11 @@ export type AdminProfile = AdminUser & {
   active: boolean;
 };
 
-const CAPITAINERIE_PATHS = ["/admin/port-reservations", "/admin/port-tarifs"];
+const CAPITAINERIE_PATHS = [
+  "/admin/port-reservations",
+  "/admin/port-tarifs",
+  "/admin/port-contenu",
+];
 
 function isAdminAppRole(role: ProfileRole): role is AdminRole {
   return role === "admin" || role === "owner" || role === "capitainerie";

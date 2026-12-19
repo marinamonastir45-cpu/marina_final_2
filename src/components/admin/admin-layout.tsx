@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CreditCard,
   Crown,
+  FilePenLine,
   FileText,
   Globe,
   Home,
@@ -71,6 +72,11 @@ const navItems = [
   { to: "/admin/direction", label: { fr: "Direction", en: "Management" }, icon: Crown },
   { to: "/admin/port-tarifs", label: { fr: "Tarifs Port", en: "Marina rates" }, icon: Anchor },
   { to: "/admin/port-reservations", label: { fr: "Réservations Port", en: "Port bookings" }, icon: Anchor },
+  {
+    to: "/admin/port-contenu",
+    label: { fr: "Contenu Port", en: "Marina content" },
+    icon: FilePenLine,
+  },
 ] as const;
 
 export function AdminLayout({

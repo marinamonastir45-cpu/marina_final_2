@@ -26,14 +26,25 @@ import { RoomCard } from "@/components/room-card";
 import { boatActivities } from "@/data/activities";
 import { marinaHighlights } from "@/data/highlights";
 import { SiteHeader } from "@/components/site-header";
+import { resolvePortContent, telHref, type PortContentKey } from "@/data/portContent";
 import { headT } from "@/lib/i18n/head";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import {
+  getCapitainerieContacts,
+  getPortContentOverrides,
+} from "@/lib/services/portContentService";
 import { listRoomTypes } from "@/lib/services/roomService";
 
 export const Route = createFileRoute("/")({
   loader: async () => {
-    const roomItems = await listRoomTypes();
-    return { roomItems };
+    // Port texts and capitainerie contacts never throw: without saved data the page
+    // shows its original texts and phones.
+    const [roomItems, portContent, capitainerie] = await Promise.all([
+      listRoomTypes(),
+      getPortContentOverrides(),
+      getCapitainerieContacts(),
+    ]);
+    return { roomItems, portContent, capitainerie };
   },
   head: () => ({
     meta: [
@@ -88,9 +99,10 @@ const NEWS_PREVIEW = [
 ];
 
 function Home() {
-  const { roomItems } = Route.useLoaderData();
+  const { roomItems, portContent, capitainerie } = Route.useLoaderData();
   const { t, pick, formatDate } = useI18n();
   const featuredRooms = roomItems.slice(0, 4);
+  const portText = (key: PortContentKey) => pick(resolvePortContent(portContent, key));
 
   return (
     <div className="min-h-screen bg-background">
@@ -200,8 +212,8 @@ function Home() {
               icon: <Waves className="size-5" />,
             },
             {
-              value: "+200",
-              label: t("Bateaux sur le port", "Boats in the marina"),
+              value: portText("home.stat.boats.value"),
+              label: portText("home.stat.boats.label"),
               icon: <Sailboat className="size-5" />,
             },
             {
@@ -389,18 +401,8 @@ function Home() {
               <Anchor className="size-3.5" />
               {t("Port de plaisance", "Marina")}
             </div>
-            <h2 className="section-title text-white">
-              {t(
-                "Port d'escale, de passage et d'hivernage",
-                "A port of call, transit and wintering",
-              )}
-            </h2>
-            <p className="mt-5 text-base leading-8 text-white/72">
-              {t(
-                "Le port de plaisance de Marina Cap Monastir accueille plaisanciers, clubs nautiques et séjours au long cours dans un cadre surveillé et certifié.",
-                "The Marina Cap Monastir harbour welcomes yachtsmen, sailing clubs and long stays in a supervised, certified setting.",
-              )}
-            </p>
+            <h2 className="section-title text-white">{portText("home.port.title")}</h2>
+            <p className="mt-5 text-base leading-8 text-white/72">{portText("home.port.text")}</p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Link
                 to="/port-de-plaisance"
@@ -419,15 +421,12 @@ function Home() {
             </div>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            {[
-              t("300 anneaux", "300 berths"),
-              t("Surveillance 24h/24", "24/7 security"),
-              t("Certification ISO 14001 V 2015", "ISO 14001:2015 certified"),
-              t("Capitainerie", "Harbour office"),
-            ].map((item) => (
-              <div key={item} className="rounded-lg border border-white/12 bg-white/[0.07] p-5">
+            {(
+              ["home.port.card1", "home.port.card2", "home.port.card3", "home.port.card4"] as const
+            ).map((key) => (
+              <div key={key} className="rounded-lg border border-white/12 bg-white/[0.07] p-5">
                 <ShieldCheck className="mb-3 size-5 text-accent" />
-                <div className="font-black">{item}</div>
+                <div className="font-black">{portText(key)}</div>
               </div>
             ))}
           </div>
@@ -665,25 +664,21 @@ function Home() {
                 {t("Capitainerie", "Harbour office")}
               </h4>
               <ul className="space-y-2 text-sm font-semibold text-muted-foreground">
-                <li>
-                  <a href="tel:+21673462305" className="flex items-center gap-2 hover:text-primary">
-                    <Phone className="size-3.5 shrink-0 text-accent" />
-                    (+216) 73 46 23 05
-                  </a>
-                </li>
-                <li>
-                  <a href="tel:+21673462066" className="flex items-center gap-2 hover:text-primary">
-                    <Phone className="size-3.5 shrink-0 text-accent" />
-                    (+216) 73 46 20 66
-                  </a>
-                </li>
+                {capitainerie.phones.map((phone, index) => (
+                  <li key={`${index}-${phone}`}>
+                    <a href={telHref(phone)} className="flex items-center gap-2 hover:text-primary">
+                      <Phone className="size-3.5 shrink-0 text-accent" />
+                      {phone}
+                    </a>
+                  </li>
+                ))}
                 <li>
                   <a
-                    href="mailto:capitainerie@marinamonastir.tn"
+                    href={`mailto:${capitainerie.email}`}
                     className="flex items-center gap-2 hover:text-primary"
                   >
                     <Mail className="size-3.5 shrink-0 text-accent" />
-                    capitainerie@marinamonastir.tn
+                    {capitainerie.email}
                   </a>
                 </li>
               </ul>

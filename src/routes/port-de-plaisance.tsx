@@ -12,10 +12,14 @@ import {
 } from "lucide-react";
 import heroImg from "@/assets/hero-marina.jpg";
 import { SiteHeader } from "@/components/site-header";
+import { resolvePortContent, type PortContentKey } from "@/data/portContent";
 import { headT } from "@/lib/i18n/head";
 import { useI18n } from "@/lib/i18n/I18nProvider";
+import { getPortContentOverrides } from "@/lib/services/portContentService";
 
 export const Route = createFileRoute("/port-de-plaisance")({
+  // Never throws: without saved texts the page shows its original texts.
+  loader: async () => ({ portContent: await getPortContentOverrides() }),
   head: () => ({
     meta: [
       { title: headT("Port de Plaisance - Marina Cap Monastir", "Marina - Marina Cap Monastir") },
@@ -33,8 +37,10 @@ export const Route = createFileRoute("/port-de-plaisance")({
 
 function PortDePlaisancePage() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const { t } = useI18n();
+  const { portContent } = Route.useLoaderData();
+  const { t, pick } = useI18n();
   if (pathname !== "/port-de-plaisance") return <Outlet />;
+  const portText = (key: PortContentKey) => pick(resolvePortContent(portContent, key));
 
   return (
     <div className="min-h-screen bg-background">
@@ -52,33 +58,30 @@ function PortDePlaisancePage() {
               <Anchor className="size-4 text-accent" />
               {t("Port de Plaisance", "Marina")}
             </div>
-            <h1 className="hero-title max-w-3xl">
-              {t("Marina Cap Monastir côté mer", "Marina Cap Monastir from the sea")}
-            </h1>
+            <h1 className="hero-title max-w-3xl">{portText("port.hero.title")}</h1>
             <p className="mt-5 max-w-3xl text-base leading-8 text-white/78">
-              {t(
-                "Le port de plaisance de Marina Cap Monastir est à la fois un port d'escale, de passage, d'hivernage et de régates. Il constitue un point de rencontre privilégié pour les plaisanciers et les clubs nautiques.",
-                "The Marina Cap Monastir harbour is a port of call, transit, wintering and regattas — a favourite meeting place for boaters and sailing clubs.",
-              )}
+              {portText("port.hero.text")}
             </p>
           </div>
         </section>
 
         <section className="mx-auto max-w-7xl px-4 py-16 md:px-6">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              t("300 anneaux", "300 berths"),
-              t("Port d'escale", "Port of call"),
-              t("Port de passage", "Transit port"),
-              t("Hivernage", "Wintering"),
-              t("Régates", "Regattas"),
-              t("Surveillance 24h/24", "24/7 security"),
-              t("Agents de sécurité", "Security staff"),
-              t("Certification ISO 14001 V 2015", "ISO 14001:2015 certified"),
-            ].map((fact) => (
-              <div key={fact} className="premium-card rounded-lg p-5">
+            {(
+              [
+                "port.fact1",
+                "port.fact2",
+                "port.fact3",
+                "port.fact4",
+                "port.fact5",
+                "port.fact6",
+                "port.fact7",
+                "port.fact8",
+              ] as const
+            ).map((key) => (
+              <div key={key} className="premium-card rounded-lg p-5">
                 <ShieldCheck className="mb-3 size-5 text-accent" />
-                <div className="font-black text-primary">{fact}</div>
+                <div className="font-black text-primary">{portText(key)}</div>
               </div>
             ))}
           </div>
@@ -91,39 +94,24 @@ function PortDePlaisancePage() {
                 <ShipWheel className="size-3.5" />
                 {t("Services port", "Marina services")}
               </div>
-              <h2 className="section-title">
-                {t("Une marina organisée pour les plaisanciers", "A marina designed for boaters")}
-              </h2>
+              <h2 className="section-title">{portText("port.services.title")}</h2>
             </div>
             <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-              {[
-                {
-                  title: t("Sécurité 24h/24", "24/7 security"),
-                  icon: <ShieldCheck className="size-6" />,
-                },
-                { title: t("300 anneaux", "300 berths"), icon: <Anchor className="size-6" /> },
-                {
-                  title: t("Services plaisanciers", "Services for boaters"),
-                  icon: <Sailboat className="size-6" />,
-                },
-                {
-                  title: t("Environnement certifié", "Certified environment"),
-                  icon: <Waves className="size-6" />,
-                },
-                {
-                  title: t("Capitainerie", "Harbour office"),
-                  icon: <ShipWheel className="size-6" />,
-                },
-                { title: t("Plan du port", "Marina map"), icon: <Map className="size-6" /> },
-              ].map((card) => (
-                <article
-                  key={card.title}
-                  className="premium-card premium-card-hover rounded-lg p-6"
-                >
+              {(
+                [
+                  { key: "port.service1", icon: <ShieldCheck className="size-6" /> },
+                  { key: "port.service2", icon: <Anchor className="size-6" /> },
+                  { key: "port.service3", icon: <Sailboat className="size-6" /> },
+                  { key: "port.service4", icon: <Waves className="size-6" /> },
+                  { key: "port.service5", icon: <ShipWheel className="size-6" /> },
+                  { key: "port.service6", icon: <Map className="size-6" /> },
+                ] as const
+              ).map((card) => (
+                <article key={card.key} className="premium-card premium-card-hover rounded-lg p-6">
                   <div className="mb-5 flex size-12 items-center justify-center rounded-lg bg-secondary text-accent">
                     {card.icon}
                   </div>
-                  <h3 className="text-xl font-black text-primary">{card.title}</h3>
+                  <h3 className="text-xl font-black text-primary">{portText(card.key)}</h3>
                 </article>
               ))}
             </div>

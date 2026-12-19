@@ -1438,6 +1438,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      port_content: {
+        Row: {
+          key: string;
+          fr: string;
+          en: string;
+          updated_at: string;
+          updated_by: string | null;
+        };
+        Insert: {
+          key: string;
+          fr: string;
+          en: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Update: {
+          key?: string;
+          fr?: string;
+          en?: string;
+          updated_at?: string;
+          updated_by?: string | null;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -1502,6 +1526,13 @@ export type Database = {
       link_guest_reservations_to_client: {
         Args: Record<string, never>;
         Returns: number;
+      };
+      update_capitainerie_contacts: {
+        Args: {
+          p_email: string;
+          p_phones: string[];
+        };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;
